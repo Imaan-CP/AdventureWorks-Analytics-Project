@@ -1,0 +1,59 @@
+-- 1. JOINs & AGGREGATIONS
+-- Calculating Total Revenue by Product and Region
+SELECT 
+    p.ProductName,
+    t.Region,
+    SUM(s.SalesAmount) AS TotalRevenue
+FROM Fact_Sales s
+JOIN AdventureWorks_Product p ON s.ProductKey = p.ProductKey
+JOIN AdventureWorks_Territory t ON s.TerritoryKey = t.TerritoryKey
+GROUP BY p.ProductName, t.Region;
+
+//////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+
+-- 2. WINDOW FUNCTIONS
+-- Ranking products by revenue
+SELECT 
+    p.ProductName,
+    SUM(s.SalesAmount) AS TotalRevenue,
+    RANK() OVER (ORDER BY SUM(s.SalesAmount) DESC) AS RevenueRank
+FROM Fact_Sales s
+JOIN AdventureWorks_Product p ON s.ProductKey = p.ProductKey
+GROUP BY p.ProductName;
+
+//////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+
+-- 3. COMMON TABLE EXPRESSIONS (CTE)
+-- Calculating Return Rate per Category
+WITH CategoryReturns AS (
+    SELECT 
+        p.CategoryName,
+        SUM(r.ReturnQuantity) AS TotalReturns,
+        SUM(s.OrderQuantity) AS TotalSold
+    FROM Fact_Sales s
+    JOIN AdventureWorks_Product p ON s.ProductKey = p.ProductKey
+    LEFT JOIN AdventureWorks_Returns r ON s.SalesOrderLineKey = r.SalesOrderLineKey
+    GROUP BY p.CategoryName
+)
+SELECT 
+    CategoryName,
+    (CAST(TotalReturns AS FLOAT) / TotalSold) * 100 AS ReturnRatePercentage
+FROM CategoryReturns;
+
+//////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+
+-- 4. VIEWS
+-- Creating a reusable view for clean Sales data
+CREATE VIEW View_CleanSales AS
+SELECT 
+    s.SalesOrderNumber,
+    c.CustomerName,
+    p.ProductName,
+    s.SalesAmount
+FROM Fact_Sales s
+JOIN AdventureWorks_Customer c ON s.CustomerKey = c.CustomerKey
+JOIN AdventureWorks_Product p ON s.ProductKey = p.ProductKey;
+
+
+**************************************************************************************************************************
+
